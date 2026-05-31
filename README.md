@@ -25,8 +25,6 @@ Boots Postgres + Elasticsearch + the Rails API (auto migrate + seed + build sear
 | Nutritionist queue | http://localhost:5173/nutritionists/1/requests |
 | Mailbox — accept/reject notification emails | http://localhost:3000/letter_opener |
 
-**Email does not open a browser tab.** Notifications send server-side (`deliver_later`, after the DB transaction commits). In dev, `letter_opener_web` collects them in the browsable inbox above — open it manually; nothing auto-pops.
-
 ```bash
 docker compose run --rm api bin/rails db:seed   # reseed without a reset
 docker compose down -v                          # stop + wipe the database
@@ -66,11 +64,10 @@ Behavior notes:
 
 - **Search** — blank `location` lists every city; an invalid one falls back to `Braga`. Valid `lat`+`lng` sorts nearest→farthest, bypasses the city filter, and adds `distance_km` per result (services without coords excluded). Response carries the resolved `location` and a `pagination` block.
 - **Accept** — auto-rejects other pending requests for the same nutritionist whose time range overlaps (guest gets a distinct `slot_unavailable` mail). A Postgres GiST exclusion constraint is the double-booking race guard; the partial unique index guards one-pending-per-guest on create.
-- `decision`, not `action` — Rails reserves `params[:action]`.
 - Errors: `422 validation_failed`, `409 overlap_conflict` / `concurrent_submission` / `invalid_state`.
 
 ## Key decisions
 
 - API-only Rails + standalone Vite SPA over a Rails monolith — cleaner separation, modern frontend DX.
 - Elasticsearch (searchkick) backs the improved search; no Postgres fallback kept (ES is healthcheck-gated up before the API).
-- Guest identity is email-only; nutritionist views are unauthenticated.
+- Guest identity is email-only;
