@@ -1,7 +1,10 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* Neutrals tinted toward the brand hue (~175) instead of pure white. */
+  --color-white: oklch(0.994 0.003 175);
 
   --color-brand-50: #eefaf8;
   --color-brand-100: #d4f2ee;
@@ -26,15 +29,24 @@
 
 body {
   margin: 0;
-  background: #f7f8fa;
-  color: #1f2933;
+  background: oklch(0.975 0.006 175);
+  color: oklch(0.3 0.02 215);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+@layer base {
+  /* One consistent keyboard-focus ring across every interactive element.
+     Inputs opt out (see .input) and keep their softer focus styling. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
 @layer components {
   .input {
-    @apply w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
+    @apply w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30;
   }
 }

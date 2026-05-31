@@ -44,7 +44,7 @@ export function SearchBar({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-2 rounded-xl bg-white/15 p-2 backdrop-blur-sm sm:flex-row sm:items-stretch"
+      className="flex flex-col gap-2 sm:flex-row sm:items-stretch"
     >
       <div className="flex flex-1 items-center gap-2 rounded-lg bg-white px-3.5 py-2.5">
         <SearchIcon className="size-5 shrink-0 text-slate-400" />
@@ -90,7 +90,7 @@ export function SearchBar({
 
       <button
         type="submit"
-        className="rounded-lg bg-coral-500 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-coral-600 active:scale-[0.98]"
+        className="rounded-lg bg-coral-500 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-coral-600"
       >
         {t('common.search')}
       </button>

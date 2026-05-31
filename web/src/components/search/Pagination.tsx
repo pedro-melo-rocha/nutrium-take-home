@@ -67,7 +67,7 @@ function PageButton({
       disabled={disabled}
       aria-label={ariaLabel}
       aria-current={active ? 'page' : undefined}
-      className={`grid size-9 place-items-center rounded-md text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`grid size-9 place-items-center rounded-lg text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
         active
           ? 'bg-brand-500 text-white'
           : 'text-slate-600 hover:bg-slate-100'

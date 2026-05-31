@@ -72,7 +72,7 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
     setChecking(true)
     try {
       const { active } = await lookupGuest(email.trim())
-    
+
       if (active && active.status === 'pending') {
         setConflict(active)
         return
@@ -91,7 +91,7 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -99,7 +99,7 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+        className="w-full max-w-lg rounded-t-2xl bg-white shadow-lg sm:rounded-2xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
           <div>

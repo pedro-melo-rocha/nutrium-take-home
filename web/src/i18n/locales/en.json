@@ -59,6 +59,7 @@
   "search": {
     "errorTitle": "Couldn't load nutritionists",
     "errorBody": "Check that the API is running, then try again.",
+    "retry": "Try again",
     "emptyTitle": "No nutritionists found",
     "emptyBody": "Try a different name, service, or location."
   },

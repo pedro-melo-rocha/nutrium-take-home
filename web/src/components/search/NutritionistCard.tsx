@@ -21,7 +21,7 @@ export function NutritionistCard({ nutritionist, onSchedule }: Props) {
   const primaryLocation = services[0]?.location
 
   return (
-    <article className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md sm:flex-row">
+    <article className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row">
       {/* Identity */}
       <div className="flex gap-4 sm:w-64 sm:shrink-0">
         <Avatar name={name} src={photo_url} />
@@ -62,7 +62,7 @@ export function NutritionistCard({ nutritionist, onSchedule }: Props) {
         <button
           type="button"
           onClick={() => onSchedule(nutritionist)}
-          className="rounded-lg bg-coral-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-coral-600 active:scale-[0.98]"
+          className="rounded-lg bg-coral-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-coral-600"
         >
           {t('card.schedule')}
         </button>

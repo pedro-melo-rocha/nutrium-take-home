@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useNutritionistSearch, type SearchParams } from '../api/nutritionists'
@@ -29,7 +29,8 @@ export default function SearchPage() {
     ? { q, page, per_page: PER_PAGE, lat: geo.coords.lat, lng: geo.coords.lng }
     : { q, location, page, per_page: PER_PAGE }
 
-  const { data, isLoading, isError, isFetching } = useNutritionistSearch(params)
+  const { data, isLoading, isError, isFetching, refetch } =
+    useNutritionistSearch(params)
 
   function updateParams(next: Record<string, string>) {
     const merged = new URLSearchParams(sp)
@@ -61,19 +62,19 @@ export default function SearchPage() {
 
   return (
     <div className="min-h-screen">
-      <header className="bg-linear-to-r from-brand-700 via-brand-600 to-brand-400">
+      <header className="bg-linear-to-r from-brand-700 to-brand-500">
         <div className="mx-auto max-w-5xl px-4 py-4">
           <div className="mb-4 flex items-center justify-between text-white">
             <Logo className="text-white" />
             <div className="flex items-center gap-3">
               <Link
                 to="/professional"
-                className="hidden items-center gap-1.5 text-sm font-medium text-white/90 transition hover:text-white sm:inline-flex"
+                className="hidden items-center gap-1.5 rounded text-sm font-medium text-white/90 transition hover:text-white focus-visible:outline-white sm:inline-flex"
               >
                 {t('header.professionalLink')}
                 <ArrowRightIcon className="size-4" />
               </Link>
-              <LanguageToggle variant="light" />
+              <LanguageToggle tone="onDark" />
             </div>
           </div>
           <SearchBar
@@ -87,7 +88,9 @@ export default function SearchPage() {
             onClearLocation={handleClearLocation}
           />
           {geo.error && (
-            <p className="mt-2 text-sm text-white/90">{geo.error}</p>
+            <p role="alert" className="mt-2 text-sm text-white/90">
+              {geo.error}
+            </p>
           )}
         </div>
       </header>
@@ -108,6 +111,15 @@ export default function SearchPage() {
           <EmptyState
             title={t('search.errorTitle')}
             body={t('search.errorBody')}
+            action={
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="rounded-lg border border-brand-500 px-4 py-2 text-sm font-semibold text-brand-600 transition hover:bg-brand-50"
+              >
+                {t('search.retry')}
+              </button>
+            }
           />
         ) : data && data.results.length > 0 ? (
           <>
@@ -171,22 +183,6 @@ function ResultsHeader({
     typed.length > 0 &&
     typed.toLowerCase() !== location.toLowerCase()
 
-  if (fellBack) {
-    return (
-      <div className="mb-4 flex items-start gap-2">
-        <div>
-          <p className="text-sm font-medium text-slate-700">
-            {t('results.fallbackNotice', { query: typed })}
-          </p>
-          <p className="text-sm text-slate-500">
-            {t('results.fallbackShowing', { count, location })}
-          </p>
-        </div>
-        {fetching && <Spinner className="mt-0.5 size-4 text-brand-500" />}
-      </div>
-    )
-  }
-
   function label() {
     if (loading) return t('results.searching')
     if (sortedBy === 'distance') return t('results.foundNearest', { count })
@@ -195,9 +191,24 @@ function ResultsHeader({
   }
 
   return (
-    <div className="mb-4 flex items-center gap-2">
-      <h1 className="text-sm text-slate-500">{label()}</h1>
-      {fetching && !loading && <Spinner className="size-4 text-brand-500" />}
+    <div role="status" aria-busy={fetching} className="mb-4 flex items-start gap-2">
+      <div className="min-w-0">
+        {fellBack ? (
+          <>
+            <h1 className="text-sm font-medium text-slate-700">
+              {t('results.fallbackNotice', { query: typed })}
+            </h1>
+            <p className="text-sm text-slate-500">
+              {t('results.fallbackShowing', { count, location })}
+            </p>
+          </>
+        ) : (
+          <h1 className="text-sm text-slate-500">{label()}</h1>
+        )}
+      </div>
+      {fetching && !loading && (
+        <Spinner className="mt-0.5 size-4 shrink-0 text-brand-500" />
+      )}
     </div>
   )
 }
@@ -205,10 +216,10 @@ function ResultsHeader({
 function SkeletonList() {
   return (
     <div className="flex flex-col gap-4">
-      {Array.from({ length: 4 }).map((_, i) => (
+      {Array.from({ length: PER_PAGE }).map((_, i) => (
         <div
           key={i}
-          className="flex animate-pulse gap-4 rounded-2xl border border-slate-200 bg-white p-5"
+          className="flex animate-pulse gap-4 rounded-2xl border border-slate-200 bg-white p-5 motion-reduce:animate-none"
         >
           <div className="size-16 shrink-0 rounded-full bg-slate-200" />
           <div className="flex-1 space-y-3 py-1">
@@ -222,11 +233,20 @@ function SkeletonList() {
   )
 }
 
-function EmptyState({ title, body }: { title: string; body: string }) {
+function EmptyState({
+  title,
+  body,
+  action,
+}: {
+  title: string
+  body: string
+  action?: ReactNode
+}) {
   return (
     <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center">
       <p className="text-base font-medium text-slate-700">{title}</p>
       <p className="mt-1 text-sm text-slate-500">{body}</p>
+      {action && <div className="mt-4">{action}</div>}
     </div>
   )
 }

@@ -59,6 +59,7 @@
   "search": {
     "errorTitle": "Não foi possível carregar os nutricionistas",
     "errorBody": "Confirme que a API está a correr e tente novamente.",
+    "retry": "Tentar novamente",
     "emptyTitle": "Nenhum nutricionista encontrado",
     "emptyBody": "Experimente outro nome, serviço ou localização."
   },

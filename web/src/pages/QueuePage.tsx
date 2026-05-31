@@ -58,7 +58,7 @@ export default function QueuePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen">
       <header className="bg-white shadow-sm">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
           <Link to="/">
@@ -204,7 +204,7 @@ function SkeletonGrid() {
       {Array.from({ length: 3 }).map((_, i) => (
         <div
           key={i}
-          className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+          className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5 motion-reduce:animate-none"
         >
           <div className="flex items-center gap-3">
             <div className="size-12 shrink-0 rounded-full bg-slate-200" />
