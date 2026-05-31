@@ -47,6 +47,5 @@ group :development, :test do
 end
 
 group :development do
-  # Intercept outbound mail and open it in the browser instead of sending —
-  gem "letter_opener", "~> 1.10"
+  gem "letter_opener_web", "~> 3.0"
 end

@@ -4,6 +4,7 @@ Why this app looks the way it does. One-liner per choice; deeper rationale in co
 
 ## Stack
 - **Rails 7.2 API-only + standalone Vite React SPA** — clean separation, modern React DX.
+- **`docker compose up` dev stack (db+api+web)** — reviewers test with only Docker installed; runs in development mode (dev gems + `/letter_opener` inbox, no master-key/prod config). Separate `api/Dockerfile.dev` from the prod `Dockerfile`.
 
 ## Testing
 - **RSpec + FactoryBot backend; Vitest + RTL frontend** — standard senior stack for Rails + React.
@@ -11,7 +12,7 @@ Why this app looks the way it does. One-liner per choice; deeper rationale in co
 - **Network mocked at `fetch`, real React Query** — components run their actual `useQuery`/`useMutation` against a stubbed `fetch`, so the query-key/invalidation wiring is exercised, not bypassed. `retry: false` test client asserts the first response.
 
 ## Email
-- **letter_opener in dev (no real SMTP)** — Real send (Resend / SES / SMTP) is one line in `development.rb` if needed.
+- **letter_opener_web in dev (no real SMTP)** — browsable inbox at `/letter_opener`; works headless inside Docker (plain `letter_opener` shells out to a host browser → useless in a container). `api_only` strips the middleware its UI needs, so `development.rb` re-adds Cookies+Flash. Real send (Resend / SES / SMTP) is one line in `development.rb` if needed.
 - **Post-commit enqueue, not in-transaction** — service objects (`Accept`, `Reject`) call `deliver_later` AFTER `ActiveRecord::Base.transaction { }` returns. Enqueueing inside the txn would risk sending mail for work that gets rolled back.
 - **ActiveJob retry policy on `ApplicationJob`** — polynomial backoff on transient SMTP / network errors (5 attempts) and AR deadlocks (3 attempts); `discard_on ActiveJob::DeserializationError` so jobs for deleted records don't loop.
 - **`slot_unavailable` is a distinct mail from `rejected`** — overlap auto-reject is a slot conflict, not a personal "no". Status is `rejected` (see Data); the separate mail keeps the copy honest. Mailer action is chosen in code, decoupled from the persisted status.

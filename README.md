@@ -1,6 +1,6 @@
 # Nutri App — Appointment Requests
 
-Senior Full-Stack take-home: patients search nutritionists by name / service / location and request appointments; nutritionists accept or reject.
+Patients search nutritionists by name / service / location and request appointments; Nutritionists accept or reject.
 
 ## Stack
 
@@ -17,7 +17,29 @@ nutrium-take-home/
   web/   # Vite React SPA
 ```
 
-## Prerequisites
+## Run with Docker (recommended)
+
+```bash
+docker compose up --build
+```
+
+This boots Postgres + the Rails API (auto create/migrate/**seed**) + the Vite SPA. Then:
+
+| What | URL |
+|------|-----|
+| App (search, schedule, accept/reject) | http://localhost:5173 |
+| API | http://localhost:3000 |
+| **Mailbox** — every accept/reject notification email | http://localhost:3000/letter_opener |
+
+The nutritionist queue for a given professional is at
+`http://localhost:5173/nutritionists/<id>/requests` (e.g. `/nutritionists/1/requests`).
+
+```bash
+docker compose run --rm api bin/rails db:seed   # reseed without a reset
+docker compose down -v                          # stop + wipe the database
+```
+
+## Prerequisites (native, without Docker)
 
 - Ruby 3.3
 - Node 20+
@@ -143,7 +165,8 @@ Errors:
 - `422 validation_failed`
 
 Mails enqueue *after* the transaction commits (never inside it). In dev,
-`letter_opener` pops the email in a browser tab.
+`letter_opener_web` collects them in a browsable inbox at
+`http://localhost:3000/letter_opener` (no real SMTP).
 
 ### Nutritionist queue
 

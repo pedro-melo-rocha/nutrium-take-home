@@ -31,9 +31,16 @@ Rails.application.configure do
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
 
-  # Intercept outbound mail and open it in the browser instead of sending.
-  config.action_mailer.delivery_method = :letter_opener
+  # Intercept outbound mail and browse it at /letter_opener (engine mounted in
+  # routes.rb). Unlike :letter_opener, this writes to a store instead of shelling
+  # out to a host browser, so it works headless inside Docker.
+  config.action_mailer.delivery_method = :letter_opener_web
   config.action_mailer.perform_deliveries = true
+
+  # This is an API-only app (config.api_only), which strips the middleware the
+  # letter_opener_web engine needs to render its inbox UI. Add them back in dev.
+  config.middleware.use ActionDispatch::Cookies
+  config.middleware.use ActionDispatch::Flash
 
   # Surface delivery errors loudly in dev so tests catch broken templates.
   config.action_mailer.raise_delivery_errors = true
