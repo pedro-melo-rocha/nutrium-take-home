@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../test/utils'
@@ -127,13 +127,17 @@ describe('AnswerModal', () => {
       )
     })
 
-    it('closes on Escape', async () => {
+    it('closes when the native dialog is cancelled (Escape)', () => {
       const onClose = vi.fn()
       renderWithProviders(
         <AnswerModal request={request} nutritionistId="1" onClose={onClose} />,
       )
 
-      await userEvent.keyboard('{Escape}')
+      
+      fireEvent(
+        screen.getByRole('dialog'),
+        new Event('cancel', { bubbles: false, cancelable: true }),
+      )
       expect(onClose).toHaveBeenCalled()
     })
   })

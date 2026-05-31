@@ -15,12 +15,17 @@ export interface CreateAppointmentInput {
 }
 
 export function useCreateAppointment() {
+  const qc = useQueryClient()
   return useMutation({
     mutationFn: (input: CreateAppointmentInput) =>
       apiFetch<AppointmentRequest>('/api/v1/appointment_requests', {
         method: 'POST',
         body: JSON.stringify({ appointment_request: input }),
       }),
+      
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['queue'] })
+    },
   })
 }
 

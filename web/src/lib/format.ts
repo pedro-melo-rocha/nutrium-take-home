@@ -9,11 +9,34 @@ function locale(): string {
   return LOCALE[i18n.language] ?? 'en-US'
 }
 
-export function formatPrice(cents: number): string {
-  return new Intl.NumberFormat(locale(), {
+const priceFmt: Record<string, Intl.NumberFormat> = {}
+const dateTimeFmt: Record<string, Intl.DateTimeFormat> = {}
+const dateFmt: Record<string, Intl.DateTimeFormat> = {}
+const timeFmt: Record<string, Intl.DateTimeFormat> = {}
+
+for (const loc of Object.values(LOCALE)) {
+  priceFmt[loc] = new Intl.NumberFormat(loc, {
     style: 'currency',
     currency: 'EUR',
-  }).format(cents / 100)
+  })
+  dateTimeFmt[loc] = new Intl.DateTimeFormat(loc, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
+  dateFmt[loc] = new Intl.DateTimeFormat(loc, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+  timeFmt[loc] = new Intl.DateTimeFormat(loc, {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+export function formatPrice(cents: number): string {
+  return priceFmt[locale()].format(cents / 100)
 }
 
 export function formatDuration(minutes: number): string {
@@ -24,26 +47,15 @@ export function formatDuration(minutes: number): string {
 }
 
 export function formatDateTime(iso: string): string {
-  return new Intl.DateTimeFormat(locale(), {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(iso))
+  return dateTimeFmt[locale()].format(new Date(iso))
 }
 
 export function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat(locale(), {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(iso))
+  return dateFmt[locale()].format(new Date(iso))
 }
 
 export function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat(locale(), {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(iso))
+  return timeFmt[locale()].format(new Date(iso))
 }
 
 export function formatDistance(km: number): string {

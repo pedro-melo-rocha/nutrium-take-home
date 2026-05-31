@@ -1,4 +1,4 @@
-import { useEffect, useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useDecision } from '../../api/appointments'
@@ -30,38 +30,49 @@ interface Props {
   onClose: () => void
 }
 
+const EMPTY_APPOINTMENTS: AppointmentRequest[] = []
+
 export function AnswerModal({
   request,
   nutritionistId,
-  acceptedAppointments = [],
+  acceptedAppointments = EMPTY_APPOINTMENTS,
   onViewConflict,
   onClose,
 }: Props) {
   const { t } = useTranslation()
   const titleId = useId()
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const decision = useDecision(nutritionistId)
   const { guest_name, guest_email, starts_at, service } = request
 
   const conflict = findConflict(request, acceptedAppointments)
 
+  // Open as a native modal: focus trap, Escape handling, and the top-layer
+  // backdrop come for free. Lock body scroll while it's open.
   useEffect(() => {
+    dialogRef.current?.showModal()
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prev
-      window.removeEventListener('keydown', onKey)
     }
-  }, [onClose])
+  }, [])
 
-  useEffect(() => {
-    if (decision.isSuccess) {
-      const accepted = decision.variables?.decision === 'accept'
-      toast.success(accepted ? t('queue.acceptSuccess') : t('queue.rejectSuccess'))
-      onClose()
-    }
-  }, [decision.isSuccess, decision.variables, onClose, t])
+  function submit(outcome: 'accept' | 'reject') {
+    decision.mutate(
+      { requestId: request.id, decision: outcome },
+      {
+        onSuccess: () => {
+          toast.success(
+            outcome === 'accept'
+              ? t('queue.acceptSuccess')
+              : t('queue.rejectSuccess'),
+          )
+          onClose()
+        },
+      },
+    )
+  }
 
   const pending = decision.isPending
   const error = decision.isError
@@ -71,17 +82,13 @@ export function AnswerModal({
     : null
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onCancel={onClose}
+      className="fixed inset-0 z-50 m-0 h-full max-h-full w-full max-w-full items-end justify-center bg-slate-900/50 p-0 backdrop:bg-transparent open:flex sm:items-center sm:p-4"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-t-2xl bg-white shadow-lg sm:rounded-2xl"
-      >
+      <div className="w-full max-w-md rounded-t-2xl bg-white shadow-lg sm:rounded-2xl">
         <header className="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
           <div>
             <h2 id={titleId} className="text-lg font-semibold text-slate-800">
@@ -165,7 +172,7 @@ export function AnswerModal({
             disabled={pending || !!conflict}
             aria-disabled={pending || !!conflict}
             title={conflict ? t('request.acceptDisabledHint') : undefined}
-            onClick={() => decision.mutate({ requestId: request.id, decision: 'accept' })}
+            onClick={() => submit('accept')}
             className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
               conflict
                 ? 'bg-slate-100 text-slate-400'
@@ -182,7 +189,7 @@ export function AnswerModal({
           <button
             type="button"
             disabled={pending}
-            onClick={() => decision.mutate({ requestId: request.id, decision: 'reject' })}
+            onClick={() => submit('reject')}
             className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
               conflict
                 ? 'bg-brand-500 text-white hover:bg-brand-600'
@@ -194,7 +201,7 @@ export function AnswerModal({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   )
 }
 

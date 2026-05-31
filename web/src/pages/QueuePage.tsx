@@ -60,7 +60,7 @@ export default function QueuePage() {
   return (
     <div className="min-h-screen">
       <header className="bg-white shadow-sm">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+        <div className="mx-auto flex max-w-5xl items-center justify-between p-4">
           <Link to="/">
             <Logo className="text-brand-600" />
           </Link>

@@ -1,7 +1,8 @@
 import {
   useEffect,
   useId,
-  useState,
+  useReducer,
+  useRef,
   type FormEvent,
   type ReactNode,
 } from 'react'
@@ -31,57 +32,102 @@ function toLocalInput(d: Date): string {
   )}:${pad(d.getMinutes())}`
 }
 
+interface FormState {
+  serviceId: number
+  name: string
+  email: string
+  startsAt: string
+  conflict: AppointmentRequest | null
+  checking: boolean
+  confirmed: boolean
+}
+
+type FormAction =
+  | { type: 'setService'; id: number }
+  | { type: 'setName'; value: string }
+  | { type: 'setEmail'; value: string }
+  | { type: 'setStartsAt'; value: string }
+  | { type: 'checking'; value: boolean }
+  | { type: 'conflict'; request: AppointmentRequest | null }
+  | { type: 'confirm' }
+  | { type: 'back' }
+
+function formReducer(state: FormState, action: FormAction): FormState {
+  switch (action.type) {
+    case 'setService':
+      return { ...state, serviceId: action.id }
+    case 'setName':
+      return { ...state, name: action.value }
+    case 'setEmail':
+      return { ...state, email: action.value }
+    case 'setStartsAt':
+      return { ...state, startsAt: action.value }
+    case 'checking':
+      return { ...state, checking: action.value }
+    case 'conflict':
+      return { ...state, conflict: action.request }
+    case 'confirm':
+      return { ...state, confirmed: true }
+    case 'back':
+      return { ...state, conflict: null, confirmed: false }
+  }
+}
+
 export function ScheduleModal({ nutritionist, onClose }: Props) {
   const { t } = useTranslation()
   const titleId = useId()
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const create = useCreateAppointment()
 
-  const [serviceId, setServiceId] = useState(nutritionist.services[0]?.id ?? 0)
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [startsAt, setStartsAt] = useState(defaultSlot)
-  const [conflict, setConflict] = useState<AppointmentRequest | null>(null)
-  const [checking, setChecking] = useState(false)
-  const [confirmed, setConfirmed] = useState(false)
+  const [state, dispatch] = useReducer(
+    formReducer,
+    nutritionist,
+    (n): FormState => ({
+      serviceId: n.services[0]?.id ?? 0,
+      name: '',
+      email: '',
+      startsAt: defaultSlot(),
+      conflict: null,
+      checking: false,
+      confirmed: false,
+    }),
+  )
 
-  // Lock body scroll + close on Escape.
   useEffect(() => {
+    dialogRef.current?.showModal()
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prev
-      window.removeEventListener('keydown', onKey)
     }
-  }, [onClose])
+  }, [])
 
   function doCreate() {
     create.mutate({
-      service_id: serviceId,
-      guest_name: name.trim(),
-      guest_email: email.trim(),
-      starts_at: new Date(startsAt).toISOString(),
+      service_id: state.serviceId,
+      guest_name: state.name.trim(),
+      guest_email: state.email.trim(),
+      starts_at: new Date(state.startsAt).toISOString(),
     })
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (confirmed) return doCreate()
+    if (state.confirmed) return doCreate()
 
-    setChecking(true)
+    dispatch({ type: 'checking', value: true })
     try {
-      const { active } = await lookupGuest(email.trim())
+      const { active } = await lookupGuest(state.email.trim())
 
       if (active && active.status === 'pending') {
-        setConflict(active)
+        dispatch({ type: 'conflict', request: active })
         return
       }
     } catch {
       // Lookup failed — don't block booking; the backend still enforces the
       // one-pending-per-guest rule on create.
     } finally {
-      setChecking(false)
+      dispatch({ type: 'checking', value: false })
     }
     doCreate()
   }
@@ -90,23 +136,19 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
   const minSlot = toLocalInput(new Date())
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onCancel={onClose}
+      className="fixed inset-0 z-50 m-0 h-full max-h-full w-full max-w-full items-end justify-center bg-slate-900/50 p-0 backdrop:bg-transparent open:flex sm:items-center sm:p-4"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-t-2xl bg-white shadow-lg sm:rounded-2xl"
-      >
+      <div className="w-full max-w-lg rounded-t-2xl bg-white shadow-lg sm:rounded-2xl">
         <header className="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
           <div>
             <h2 id={titleId} className="text-lg font-semibold text-slate-800">
               {succeeded
                 ? t('modal.sentTitle')
-                : conflict
+                : state.conflict
                   ? t('modal.confirmReplaceTitle')
                   : t('modal.scheduleTitle')}
             </h2>
@@ -125,10 +167,10 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
         </header>
 
         {succeeded ? (
-          <Confirmation onClose={onClose} email={email} />
-        ) : conflict ? (
+          <Confirmation onClose={onClose} email={state.email} />
+        ) : state.conflict ? (
           <ConfirmReplace
-            conflict={conflict}
+            conflict={state.conflict}
             pending={create.isPending}
             error={
               create.isError
@@ -137,12 +179,9 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
                   : t('modal.genericError')
                 : null
             }
-            onBack={() => {
-              setConflict(null)
-              setConfirmed(false)
-            }}
+            onBack={() => dispatch({ type: 'back' })}
             onConfirm={() => {
-              setConfirmed(true)
+              dispatch({ type: 'confirm' })
               doCreate()
             }}
           />
@@ -156,7 +195,7 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
                 <label
                   key={s.id}
                   className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition ${
-                    serviceId === s.id
+                    state.serviceId === s.id
                       ? 'border-brand-500 bg-brand-50'
                       : 'border-slate-200 hover:border-slate-300'
                   }`}
@@ -165,8 +204,8 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
                     type="radio"
                     name="service"
                     value={s.id}
-                    checked={serviceId === s.id}
-                    onChange={() => setServiceId(s.id)}
+                    checked={state.serviceId === s.id}
+                    onChange={() => dispatch({ type: 'setService', id: s.id })}
                     className="accent-brand-500"
                   />
                   <span className="font-medium text-slate-700">{s.name}</span>
@@ -181,39 +220,57 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
             </fieldset>
 
             <Field label={t('modal.name')}>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t('modal.namePlaceholder')}
-                className="input"
-              />
+              {({ controlId, labelId }) => (
+                <input
+                  id={controlId}
+                  aria-labelledby={labelId}
+                  type="text"
+                  required
+                  value={state.name}
+                  onChange={(e) =>
+                    dispatch({ type: 'setName', value: e.target.value })
+                  }
+                  placeholder={t('modal.namePlaceholder')}
+                  className="input"
+                />
+              )}
             </Field>
 
             <Field label={t('modal.email')}>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t('modal.emailPlaceholder')}
-                className="input"
-              />
+              {({ controlId, labelId }) => (
+                <input
+                  id={controlId}
+                  aria-labelledby={labelId}
+                  type="email"
+                  required
+                  value={state.email}
+                  onChange={(e) =>
+                    dispatch({ type: 'setEmail', value: e.target.value })
+                  }
+                  placeholder={t('modal.emailPlaceholder')}
+                  className="input"
+                />
+              )}
             </Field>
 
             <Field label={t('modal.dateTime')}>
-              <div className="relative">
-                <Calendar className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="datetime-local"
-                  required
-                  min={minSlot}
-                  value={startsAt}
-                  onChange={(e) => setStartsAt(e.target.value)}
-                  className="input pl-10"
-                />
-              </div>
+              {({ controlId, labelId }) => (
+                <div className="relative">
+                  <Calendar className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id={controlId}
+                    aria-labelledby={labelId}
+                    type="datetime-local"
+                    required
+                    min={minSlot}
+                    value={state.startsAt}
+                    onChange={(e) =>
+                      dispatch({ type: 'setStartsAt', value: e.target.value })
+                    }
+                    className="input pl-10"
+                  />
+                </div>
+              )}
             </Field>
 
             <p className="text-xs text-slate-400">
@@ -230,16 +287,18 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
 
             <button
               type="submit"
-              disabled={create.isPending || checking}
+              disabled={create.isPending || state.checking}
               className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg bg-coral-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-coral-600 disabled:opacity-60"
             >
-              {(create.isPending || checking) && <Spinner className="size-4" />}
+              {(create.isPending || state.checking) && (
+                <Spinner className="size-4" />
+              )}
               {t('modal.submit')}
             </button>
           </form>
         )}
       </div>
-    </div>
+    </dialog>
   )
 }
 
@@ -248,13 +307,17 @@ function Field({
   children,
 }: {
   label: string
-  children: ReactNode
+  children: (ids: { controlId: string; labelId: string }) => ReactNode
 }) {
+  const controlId = useId()
+  const labelId = useId()
   return (
-    <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
-      {label}
-      {children}
-    </label>
+    <div className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+      <label id={labelId} htmlFor={controlId}>
+        {label}
+      </label>
+      {children({ controlId, labelId })}
+    </div>
   )
 }
 

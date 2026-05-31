@@ -63,7 +63,7 @@ export default function SearchPage() {
   return (
     <div className="min-h-screen">
       <header className="bg-linear-to-r from-brand-700 to-brand-500">
-        <div className="mx-auto max-w-5xl px-4 py-4">
+        <div className="mx-auto max-w-5xl p-4">
           <div className="mb-4 flex items-center justify-between text-white">
             <Logo className="text-white" />
             <div className="flex items-center gap-3">
