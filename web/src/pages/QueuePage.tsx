@@ -7,7 +7,7 @@ import { RequestCard } from '../components/queue/RequestCard'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { Logo } from '../components/Logo'
 import { Spinner } from '../components/Spinner'
-import { ChevronLeftIcon, ChevronRightIcon, HistoryIcon } from '../components/icons'
+import { ChevronLeft, ChevronRight, History } from 'lucide-react'
 import { ApiError } from '../lib/api'
 import type { AppointmentRequest } from '../lib/types'
 
@@ -101,21 +101,21 @@ export default function QueuePage() {
                 disabled={safePage <= 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
               >
-                <ChevronLeftIcon className="size-5" />
+                <ChevronLeft className="size-5" />
               </IconButton>
               <IconButton
                 ariaLabel={t('queue.nextPage')}
                 disabled={safePage >= totalPages - 1}
                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               >
-                <ChevronRightIcon className="size-5" />
+                <ChevronRight className="size-5" />
               </IconButton>
               <IconButton
                 ariaLabel={isHistory ? t('queue.viewPending') : t('queue.viewHistory')}
                 active={isHistory}
                 onClick={() => switchView(isHistory ? 'pending' : 'history')}
               >
-                <HistoryIcon className="size-5" />
+                <History className="size-5" />
               </IconButton>
             </div>
           </div>

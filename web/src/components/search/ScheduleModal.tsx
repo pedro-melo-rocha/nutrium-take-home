@@ -10,7 +10,7 @@ import { lookupGuest, useCreateAppointment } from '../../api/appointments'
 import { ApiError } from '../../lib/api'
 import { formatDateTime, formatDuration, formatPrice } from '../../lib/format'
 import type { AppointmentRequest, NutritionistCard } from '../../lib/types'
-import { AlertIcon, CalendarIcon, CheckIcon, CloseIcon } from '../icons'
+import { AlertTriangle, Calendar, Check, X } from 'lucide-react'
 import { Spinner } from '../Spinner'
 
 interface Props {
@@ -120,7 +120,7 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
             aria-label={t('common.close')}
             className="grid size-8 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
           >
-            <CloseIcon className="size-5" />
+            <X className="size-5" />
           </button>
         </header>
 
@@ -204,7 +204,7 @@ export function ScheduleModal({ nutritionist, onClose }: Props) {
 
             <Field label={t('modal.dateTime')}>
               <div className="relative">
-                <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+                <Calendar className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
                 <input
                   type="datetime-local"
                   required
@@ -276,7 +276,7 @@ function ConfirmReplace({
     <div className="flex flex-col gap-4 p-5">
       <div className="flex gap-3">
         <div className="grid size-10 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-600">
-          <AlertIcon className="size-5" />
+          <AlertTriangle className="size-5" />
         </div>
         <p className="text-sm text-slate-600">
           {t('modal.confirmReplaceBody', {
@@ -327,7 +327,7 @@ function Confirmation({
   return (
     <div className="flex flex-col items-center gap-3 p-8 text-center">
       <div className="grid size-14 place-items-center rounded-full bg-brand-100 text-brand-600">
-        <CheckIcon className="size-7" />
+        <Check className="size-7" />
       </div>
       <p className="text-base font-medium text-slate-800">
         {t('modal.confirmationPending')}

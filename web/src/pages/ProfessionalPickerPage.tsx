@@ -5,7 +5,7 @@ import { useNutritionistSearch } from '../api/nutritionists'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { Logo } from '../components/Logo'
 import { Spinner } from '../components/Spinner'
-import { ArrowRightIcon, ChevronDownIcon } from '../components/icons'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 
 export default function ProfessionalPickerPage() {
   const { t } = useTranslation()
@@ -75,7 +75,7 @@ export default function ProfessionalPickerPage() {
                       </option>
                     ))}
                   </select>
-                  <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
                 </div>
               )}
             </label>
@@ -87,7 +87,7 @@ export default function ProfessionalPickerPage() {
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:opacity-60"
             >
               {t('picker.viewRequests')}
-              <ArrowRightIcon className="size-4" />
+              <ArrowRight className="size-4" />
             </button>
           </div>
 

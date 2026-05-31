@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CrosshairIcon, PinIcon, SearchIcon } from '../icons'
+import { LocateFixed, MapPin, Search } from 'lucide-react'
 import { Spinner } from '../Spinner'
 
 export interface SearchBarProps {
@@ -47,7 +47,7 @@ export function SearchBar({
       className="flex flex-col gap-2 sm:flex-row sm:items-stretch"
     >
       <div className="flex flex-1 items-center gap-2 rounded-lg bg-white px-3.5 py-2.5">
-        <SearchIcon className="size-5 shrink-0 text-slate-400" />
+        <Search className="size-5 shrink-0 text-slate-400" />
         <input
           type="text"
           value={q}
@@ -59,7 +59,7 @@ export function SearchBar({
       </div>
 
       <div className="flex flex-1 items-center gap-2 rounded-lg bg-white px-3.5 py-2.5 sm:max-w-64">
-        <PinIcon className="size-5 shrink-0 text-slate-400" />
+        <MapPin className="size-5 shrink-0 text-slate-400" />
         <input
           type="text"
           value={location}
@@ -83,7 +83,7 @@ export function SearchBar({
           {geoLoading ? (
             <Spinner className="size-4" />
           ) : (
-            <CrosshairIcon className="size-4" />
+            <LocateFixed className="size-4" />
           )}
         </button>
       </div>

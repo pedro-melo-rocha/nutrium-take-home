@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { formatDate, formatTime } from '../../lib/format'
 import type { AppointmentRequest } from '../../lib/types'
-import { CalendarIcon, ClockIcon } from '../icons'
+import { Calendar, Clock } from 'lucide-react'
 
 interface Props {
   request: AppointmentRequest
@@ -29,11 +29,11 @@ export function RequestCard({ request, onAnswer }: Props) {
 
         <dl className="flex flex-col gap-2 text-sm text-slate-500">
           <div className="flex items-center gap-2">
-            <CalendarIcon className="size-4 shrink-0 text-brand-500" />
+            <Calendar className="size-4 shrink-0 text-brand-500" />
             <span>{formatDate(starts_at)}</span>
           </div>
           <div className="flex items-center gap-2">
-            <ClockIcon className="size-4 shrink-0 text-brand-500" />
+            <Clock className="size-4 shrink-0 text-brand-500" />
             <span>{formatTime(starts_at)}</span>
           </div>
         </dl>

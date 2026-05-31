@@ -71,6 +71,8 @@
     "errorTitle": "Couldn't load requests",
     "errorBody": "Check that the API is running, then try again.",
     "updateError": "Could not update this request.",
+    "acceptSuccess": "Request accepted.",
+    "rejectSuccess": "Request rejected.",
     "pendingTitle": "Pending Requests",
     "pendingSubtitle": "Accept or reject new pending requests",
     "historyTitle": "History",

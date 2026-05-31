@@ -71,6 +71,8 @@
     "errorTitle": "Não foi possível carregar os pedidos",
     "errorBody": "Confirme que a API está a correr e tente novamente.",
     "updateError": "Não foi possível atualizar este pedido.",
+    "acceptSuccess": "Pedido aceite.",
+    "rejectSuccess": "Pedido rejeitado.",
     "pendingTitle": "Pedidos pendentes",
     "pendingSubtitle": "Aceite ou rejeite novos pedidos pendentes",
     "historyTitle": "Histórico",
@@ -95,13 +97,13 @@
   },
   "status": {
     "pending": "pendentes",
-    "accepted": "aceites",
-    "rejected": "rejeitados"
+    "accepted": "aceite",
+    "rejected": "rejeitado"
   },
   "statusLabel": {
     "pending": "Pendentes",
-    "accepted": "Aceites",
-    "rejected": "Rejeitados"
+    "accepted": "Aceite",
+    "rejected": "Rejeitado"
   },
   "picker": {
     "title": "Acesso profissional",

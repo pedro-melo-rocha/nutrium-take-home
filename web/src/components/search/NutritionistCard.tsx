@@ -2,12 +2,12 @@ import { useTranslation } from 'react-i18next'
 import { formatDistance, formatDuration, formatPrice } from '../../lib/format'
 import type { NutritionistCard as Nutritionist, Service } from '../../lib/types'
 import {
-  ArrowRightIcon,
-  ClockIcon,
-  EuroIcon,
-  PinIcon,
-  StarIcon,
-} from '../icons'
+  ArrowRight,
+  Clock,
+  Euro,
+  MapPin,
+  Star,
+} from 'lucide-react'
 
 interface Props {
   nutritionist: Nutritionist
@@ -27,7 +27,7 @@ export function NutritionistCard({ nutritionist, onSchedule }: Props) {
         <Avatar name={name} src={photo_url} />
         <div className="min-w-0">
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-brand-600">
-            <StarIcon className="size-3.5" />
+            <Star className="size-3.5" />
             {t('card.followUp')}
           </span>
           <h3 className="truncate text-lg font-semibold text-brand-700">
@@ -38,7 +38,7 @@ export function NutritionistCard({ nutritionist, onSchedule }: Props) {
           </p>
           {(primaryLocation || distance_km != null) && (
             <p className="mt-2 flex items-center gap-1 text-sm text-slate-500">
-              <PinIcon className="size-4 text-brand-500" />
+              <MapPin className="size-4 text-brand-500" />
               {primaryLocation}
               {distance_km != null && (
                 <span className="text-slate-400">
@@ -72,7 +72,7 @@ export function NutritionistCard({ nutritionist, onSchedule }: Props) {
           className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-brand-500 px-4 py-2.5 text-sm font-semibold text-brand-600 transition hover:bg-brand-50"
         >
           {t('card.personalPage')}
-          <ArrowRightIcon className="size-4" />
+          <ArrowRight className="size-4" />
         </button>
       </div>
     </article>
@@ -84,15 +84,15 @@ function ServiceRow({ service }: { service: Service }) {
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
       <span className="font-medium text-slate-700">{service.name}</span>
       <span className="flex items-center gap-1 text-slate-500">
-        <PinIcon className="size-4 text-slate-400" />
+        <MapPin className="size-4 text-slate-400" />
         {service.location}
       </span>
       <span className="flex items-center gap-1 text-slate-500">
-        <ClockIcon className="size-4 text-slate-400" />
+        <Clock className="size-4 text-slate-400" />
         {formatDuration(service.duration_minutes)}
       </span>
       <span className="ml-auto flex items-center gap-1 font-semibold text-slate-700">
-        <EuroIcon className="size-4 text-brand-500" />
+        <Euro className="size-4 text-brand-500" />
         {formatPrice(service.price_cents)}
       </span>
     </li>

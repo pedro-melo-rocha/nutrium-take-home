@@ -5,7 +5,7 @@ import { useNutritionistSearch, type SearchParams } from '../api/nutritionists'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { Logo } from '../components/Logo'
 import { Spinner } from '../components/Spinner'
-import { ArrowRightIcon } from '../components/icons'
+import { ArrowRight } from 'lucide-react'
 import { NutritionistCard } from '../components/search/NutritionistCard'
 import { Pagination } from '../components/search/Pagination'
 import { SearchBar } from '../components/search/SearchBar'
@@ -72,7 +72,7 @@ export default function SearchPage() {
                 className="hidden items-center gap-1.5 rounded text-sm font-medium text-white/90 transition hover:text-white focus-visible:outline-white sm:inline-flex"
               >
                 {t('header.professionalLink')}
-                <ArrowRightIcon className="size-4" />
+                <ArrowRight className="size-4" />
               </Link>
               <LanguageToggle tone="onDark" />
             </div>

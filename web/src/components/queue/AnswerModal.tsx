@@ -1,5 +1,6 @@
 import { useEffect, useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { useDecision } from '../../api/appointments'
 import { ApiError } from '../../lib/api'
 import {
@@ -10,13 +11,13 @@ import {
 } from '../../lib/format'
 import type { AppointmentRequest } from '../../lib/types'
 import {
-  CalendarIcon,
-  CheckIcon,
-  ClockIcon,
-  CloseIcon,
-  EuroIcon,
-  PinIcon,
-} from '../icons'
+  Calendar,
+  Check,
+  Clock,
+  X,
+  Euro,
+  MapPin,
+} from 'lucide-react'
 import { Spinner } from '../Spinner'
 
 interface Props {
@@ -44,8 +45,12 @@ export function AnswerModal({ request, nutritionistId, onClose }: Props) {
   }, [onClose])
 
   useEffect(() => {
-    if (decision.isSuccess) onClose()
-  }, [decision.isSuccess, onClose])
+    if (decision.isSuccess) {
+      const accepted = decision.variables?.decision === 'accept'
+      toast.success(accepted ? t('queue.acceptSuccess') : t('queue.rejectSuccess'))
+      onClose()
+    }
+  }, [decision.isSuccess, decision.variables, onClose, t])
 
   const pending = decision.isPending
   const error = decision.isError
@@ -79,7 +84,7 @@ export function AnswerModal({ request, nutritionistId, onClose }: Props) {
             aria-label={t('common.close')}
             className="grid size-8 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
           >
-            <CloseIcon className="size-5" />
+            <X className="size-5" />
           </button>
         </header>
 
@@ -87,11 +92,11 @@ export function AnswerModal({ request, nutritionistId, onClose }: Props) {
           <Row label={t('request.email')}>{guest_email}</Row>
           <Row
             label={t('request.when')}
-            icon={<CalendarIcon className="size-4 text-brand-500" />}
+            icon={<Calendar className="size-4 text-brand-500" />}
           >
             {formatDate(starts_at)}
           </Row>
-          <Row icon={<ClockIcon className="size-4 text-brand-500" />}>
+          <Row icon={<Clock className="size-4 text-brand-500" />}>
             {formatTime(starts_at)}
             {service && (
               <span className="text-slate-400">
@@ -103,10 +108,10 @@ export function AnswerModal({ request, nutritionistId, onClose }: Props) {
           {service && (
             <>
               <Row label={t('request.service')}>{service.name}</Row>
-              <Row icon={<PinIcon className="size-4 text-brand-500" />}>
+              <Row icon={<MapPin className="size-4 text-brand-500" />}>
                 {service.location}
               </Row>
-              <Row icon={<EuroIcon className="size-4 text-brand-500" />}>
+              <Row icon={<Euro className="size-4 text-brand-500" />}>
                 {formatPrice(service.price_cents)}
               </Row>
             </>
@@ -129,7 +134,7 @@ export function AnswerModal({ request, nutritionistId, onClose }: Props) {
             {pending ? (
               <Spinner className="size-4" />
             ) : (
-              <CheckIcon className="size-4" />
+              <Check className="size-4" />
             )}
             {t('request.accept')}
           </button>
@@ -139,7 +144,7 @@ export function AnswerModal({ request, nutritionistId, onClose }: Props) {
             onClick={() => decision.mutate({ requestId: request.id, decision: 'reject' })}
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
           >
-            <CloseIcon className="size-4" />
+            <X className="size-4" />
             {t('request.reject')}
           </button>
         </div>
