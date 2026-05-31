@@ -7,6 +7,8 @@ Why this app looks the way it does. One-liner per choice; deeper rationale in co
 
 ## Testing
 - **RSpec + FactoryBot backend; Vitest + RTL frontend** — standard senior stack for Rails + React.
+- **Frontend tests target logic** — a thin pyramid: pure units (`lib/format` locale/duration/distance, `api` error-mapping contract, `buildQuery` param rules), then behaviour-level component tests on the pieces that branch (`Pagination` windowing/edge-disabled nav, `SearchBar` trim + geo toggle), then two integration tests over the signature flows with `fetch` mocked at the boundary (`AnswerModal` accept/reject PATCH + close-on-success, `ScheduleModal` lookup→supersede-confirm→create). No snapshots, no styling assertions — Tailwind classes are not under test.
+- **Network mocked at `fetch`, real React Query** — components run their actual `useQuery`/`useMutation` against a stubbed `fetch`, so the query-key/invalidation wiring is exercised, not bypassed. `retry: false` test client asserts the first response.
 
 ## Email
 - **letter_opener in dev (no real SMTP)** — Real send (Resend / SES / SMTP) is one line in `development.rb` if needed.

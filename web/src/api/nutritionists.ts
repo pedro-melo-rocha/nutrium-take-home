@@ -11,7 +11,7 @@ export interface SearchParams {
   lng?: number
 }
 
-function buildQuery(params: SearchParams): string {
+export function buildQuery(params: SearchParams): string {
   const sp = new URLSearchParams()
   if (params.q) sp.set('q', params.q)
   if (params.location) sp.set('location', params.location)

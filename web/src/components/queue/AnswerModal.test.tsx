@@ -1,0 +1,93 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../test/utils'
+import type { AppointmentRequest } from '../../lib/types'
+import { AnswerModal } from './AnswerModal'
+
+const request: AppointmentRequest = {
+  id: 42,
+  status: 'pending',
+  starts_at: '2026-06-02T09:00:00Z',
+  ends_at: '2026-06-02T10:00:00Z',
+  guest_name: 'Sara Pinto',
+  guest_email: 'sara@example.com',
+  created_at: '2026-05-30T10:00:00Z',
+  service: {
+    id: 1,
+    name: 'Consulta',
+    price_cents: 5000,
+    location: 'Braga',
+    duration_minutes: 60,
+  },
+}
+
+function stubOkFetch() {
+  const fetchMock = vi.fn(
+    async () =>
+      ({ ok: true, status: 200, json: async () => ({}) }) as Response,
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('AnswerModal', () => {
+  it('PATCHes the nested accept decision and closes on success', async () => {
+    const fetchMock = stubOkFetch()
+    const onClose = vi.fn()
+    renderWithProviders(
+      <AnswerModal request={request} nutritionistId="1" onClose={onClose} />,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /Accept/i }))
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).toContain(
+      '/api/v1/nutritionists/1/appointment_requests/42',
+    )
+    expect(init?.method).toBe('PATCH')
+    expect(init?.body).toBe(JSON.stringify({ decision: 'accept' }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+
+  it('PATCHes the reject decision', async () => {
+    const fetchMock = stubOkFetch()
+    renderWithProviders(
+      <AnswerModal request={request} nutritionistId="1" onClose={vi.fn()} />,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /Reject/i }))
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(fetchMock.mock.calls[0][1]?.body).toBe(
+      JSON.stringify({ decision: 'reject' }),
+    )
+  })
+
+  describe('without network', () => {
+    beforeEach(() => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => {
+          throw new Error('fetch should not be called')
+        }),
+      )
+    })
+
+    it('closes on Escape', async () => {
+      const onClose = vi.fn()
+      renderWithProviders(
+        <AnswerModal request={request} nutritionistId="1" onClose={onClose} />,
+      )
+
+      await userEvent.keyboard('{Escape}')
+      expect(onClose).toHaveBeenCalled()
+    })
+  })
+})

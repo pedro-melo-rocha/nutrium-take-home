@@ -5,7 +5,7 @@ Senior Full-Stack take-home: patients search nutritionists by name / service / l
 ## Stack
 
 - **Backend**: Ruby on Rails 7.2 (API-only) + PostgreSQL
-- **Frontend**: React 18 + TypeScript + Vite
+- **Frontend**: React 19 + TypeScript + Vite
 - **Tests**: RSpec (backend), Vitest + React Testing Library (frontend)
 - **Email**: ActionMailer (letter_opener in dev)
 
