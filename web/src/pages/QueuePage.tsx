@@ -24,7 +24,7 @@ export default function QueuePage() {
 
   const isHistory = view === 'history'
   const pending = useQueue(id, 'pending')
-  const accepted = useQueue(id, 'accepted', isHistory)
+  const accepted = useQueue(id, 'accepted')
   const rejected = useQueue(id, 'rejected', isHistory)
 
   const nutritionistName = pending.data?.nutritionist.name
@@ -160,6 +160,11 @@ export default function QueuePage() {
         <AnswerModal
           request={answering}
           nutritionistId={id}
+          acceptedAppointments={accepted.data?.results ?? []}
+          onViewConflict={() => {
+            switchView('history')
+            setAnswering(null)
+          }}
           onClose={() => setAnswering(null)}
         />
       )}

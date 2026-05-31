@@ -10,8 +10,10 @@ import {
   formatTime,
 } from '../../lib/format'
 import type { AppointmentRequest } from '../../lib/types'
+import { findConflict } from '../../lib/overlap'
 import {
   Calendar,
+  CalendarClock,
   Check,
   Clock,
   X,
@@ -23,16 +25,25 @@ import { Spinner } from '../Spinner'
 interface Props {
   request: AppointmentRequest
   nutritionistId: string
+  acceptedAppointments?: AppointmentRequest[]
+  onViewConflict?: () => void
   onClose: () => void
 }
 
-export function AnswerModal({ request, nutritionistId, onClose }: Props) {
+export function AnswerModal({
+  request,
+  nutritionistId,
+  acceptedAppointments = [],
+  onViewConflict,
+  onClose,
+}: Props) {
   const { t } = useTranslation()
   const titleId = useId()
   const decision = useDecision(nutritionistId)
   const { guest_name, guest_email, starts_at, service } = request
 
-  // Lock body scroll + close on Escape.
+  const conflict = findConflict(request, acceptedAppointments)
+
   useEffect(() => {
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -118,6 +129,30 @@ export function AnswerModal({ request, nutritionistId, onClose }: Props) {
           )}
         </dl>
 
+        {conflict && (
+          <div className="mx-5 mb-2 flex gap-2.5 rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-700">
+            <CalendarClock className="mt-0.5 size-4 shrink-0" />
+            <div className="min-w-0">
+              <p className="font-medium">{t('request.conflictTitle')}</p>
+              <p className="mt-0.5 text-amber-600">
+                {conflict.guest_name}
+                {' · '}
+                {formatTime(conflict.starts_at)}–{formatTime(conflict.ends_at)}
+                {conflict.service && ` · ${conflict.service.name}`}
+              </p>
+              {onViewConflict && (
+                <button
+                  type="button"
+                  onClick={onViewConflict}
+                  className="mt-1 font-medium text-amber-700 underline-offset-2 transition hover:underline"
+                >
+                  {t('request.viewAppointment')}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {error && (
           <p className="mx-5 mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
             {error}
@@ -127,9 +162,15 @@ export function AnswerModal({ request, nutritionistId, onClose }: Props) {
         <div className="flex gap-2 border-t border-slate-100 p-5">
           <button
             type="button"
-            disabled={pending}
+            disabled={pending || !!conflict}
+            aria-disabled={pending || !!conflict}
+            title={conflict ? t('request.acceptDisabledHint') : undefined}
             onClick={() => decision.mutate({ requestId: request.id, decision: 'accept' })}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:opacity-60"
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+              conflict
+                ? 'bg-slate-100 text-slate-400'
+                : 'bg-brand-500 text-white hover:bg-brand-600'
+            }`}
           >
             {pending ? (
               <Spinner className="size-4" />
@@ -142,7 +183,11 @@ export function AnswerModal({ request, nutritionistId, onClose }: Props) {
             type="button"
             disabled={pending}
             onClick={() => decision.mutate({ requestId: request.id, decision: 'reject' })}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
+              conflict
+                ? 'bg-brand-500 text-white hover:bg-brand-600'
+                : 'border border-slate-300 text-slate-600 hover:bg-slate-50'
+            }`}
           >
             <X className="size-4" />
             {t('request.reject')}

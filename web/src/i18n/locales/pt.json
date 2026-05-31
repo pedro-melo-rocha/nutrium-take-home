@@ -93,7 +93,10 @@
     "answerTitle": "Responder ao pedido",
     "email": "Email",
     "when": "Quando",
-    "service": "Serviço"
+    "service": "Serviço",
+    "conflictTitle": "Horário já reservado",
+    "acceptDisabledHint": "Não é possível aceitar — este horário sobrepõe-se a uma marcação aceite.",
+    "viewAppointment": "Ver no histórico"
   },
   "status": {
     "pending": "pendentes",

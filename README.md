@@ -156,7 +156,7 @@ curl 'http://localhost:3000/api/v1/nutritionists/1/appointment_requests?status=p
 ## Notes / Decisions
 
 - API-only Rails + standalone Vite SPA chosen over Rails monolith for cleaner separation and modern frontend DX.
-- Search location falls back to `Braga` when blank or invalid (zero-hit).
+- Search location falls back to `Braga` when invalid (zero-hit).
 - Guest identity is email-only.
 - Nutritionist views are unauthenticated.
 

@@ -93,7 +93,10 @@
     "answerTitle": "Answer request",
     "email": "Email",
     "when": "When",
-    "service": "Service"
+    "service": "Service",
+    "conflictTitle": "Slot already booked",
+    "acceptDisabledHint": "Can't accept — this slot overlaps an accepted appointment.",
+    "viewAppointment": "View in history"
   },
   "status": {
     "pending": "pending",

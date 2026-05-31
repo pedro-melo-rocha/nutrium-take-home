@@ -70,6 +70,53 @@ describe('AnswerModal', () => {
     )
   })
 
+  it('flags an overlapping accepted appointment and disables Accept', () => {
+    const conflict: AppointmentRequest = {
+      ...request,
+      id: 99,
+      status: 'accepted',
+      starts_at: '2026-06-02T09:30:00Z',
+      ends_at: '2026-06-02T10:30:00Z',
+      guest_name: 'Bruno Alves',
+    }
+    const onViewConflict = vi.fn()
+    renderWithProviders(
+      <AnswerModal
+        request={request}
+        nutritionistId="1"
+        acceptedAppointments={[conflict]}
+        onViewConflict={onViewConflict}
+        onClose={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Bruno Alves', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Accept/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Reject/i })).toBeEnabled()
+  })
+
+  it('does not flag a conflict for a non-overlapping accepted appointment', () => {
+    const other: AppointmentRequest = {
+      ...request,
+      id: 99,
+      status: 'accepted',
+      starts_at: '2026-06-02T11:00:00Z',
+      ends_at: '2026-06-02T12:00:00Z',
+      guest_name: 'Bruno Alves',
+    }
+    renderWithProviders(
+      <AnswerModal
+        request={request}
+        nutritionistId="1"
+        acceptedAppointments={[other]}
+        onClose={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByText('Bruno Alves', { exact: false })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Accept/i })).toBeEnabled()
+  })
+
   describe('without network', () => {
     beforeEach(() => {
       vi.stubGlobal(
