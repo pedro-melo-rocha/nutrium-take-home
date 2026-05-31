@@ -13,6 +13,20 @@ services:
       timeout: 5s
       retries: 10
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    ports:
+      - "9200:9200"
+
   api:
     build:
       context: ./api
@@ -20,13 +34,19 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
     environment:
       RAILS_ENV: development
       DATABASE_URL: postgres://nutri:nutri@db:5432/api_development
+      ELASTICSEARCH_URL: http://elasticsearch:9200
       CORS_ORIGINS: http://localhost:5173
     ports:
       - "3000:3000"
-    command: bash -c "./bin/rails db:prepare && ./bin/rails server -b 0.0.0.0 -p 3000"
+    # db:prepare runs migrations + seeds (seeds reindex into ES); the explicit
+    # reindex covers the case where the DB already exists (seeds skipped) so the
+    # ES index is always built before the server accepts traffic.
+    command: bash -c "./bin/rails db:prepare && ./bin/rails runner 'Nutritionist.reindex' && ./bin/rails server -b 0.0.0.0 -p 3000"
 
   web:
     build:

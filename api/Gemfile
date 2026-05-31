@@ -27,6 +27,10 @@ gem "bootsnap", require: false
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 gem "rack-cors"
 
+# Elasticsearch-backed search (typo tolerance, relevance ranking, geo) [https://github.com/ankane/searchkick]
+gem "searchkick", "~> 5.3"
+gem "elasticsearch", ">= 8", "< 9"
+
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"

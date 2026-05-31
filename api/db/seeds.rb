@@ -105,6 +105,19 @@ SAMPLE_REQUESTS.each do |req|
   )
 end
 
+es_up = begin
+  Searchkick.client.ping
+rescue StandardError
+  false
+end
+
+if es_up
+  Nutritionist.reindex
+  puts "  Elasticsearch:        reindexed #{Nutritionist.count} nutritionists"
+else
+  puts "  Elasticsearch:        unreachable — skipped reindex (run Nutritionist.reindex once ES is up)"
+end
+
 puts "  Nutritionists:        #{Nutritionist.count}"
 puts "  Services:             #{Service.count}"
 puts "    Braga-located:      #{Service.where(location: 'Braga').count}"

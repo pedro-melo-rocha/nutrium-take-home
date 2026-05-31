@@ -1,4 +1,8 @@
 class Nutritionist < ApplicationRecord
+  searchkick word_middle: [ :name, :service_names ],
+             filterable: [ :locations, :name_sort, :has_coordinates ],
+             locations: [ :coordinates ]
+
   has_many :services, dependent: :destroy
   has_many :appointment_requests, dependent: :destroy
 
@@ -16,6 +20,25 @@ class Nutritionist < ApplicationRecord
   validates :bio, length: { maximum: 2000 }, allow_blank: true
 
   before_save :normalize_email
+
+  def self.search_import
+    includes(:services)
+  end
+
+  def search_data
+    coords = services.filter_map do |s|
+      { lat: s.latitude.to_f, lon: s.longitude.to_f } if s.latitude && s.longitude
+    end
+
+    {
+      name: name,
+      name_sort: name.to_s.downcase,
+      service_names: services.map(&:name),
+      locations: services.map { |s| s.location.to_s.downcase },
+      coordinates: coords,
+      has_coordinates: coords.any?
+    }
+  end
 
   private
 

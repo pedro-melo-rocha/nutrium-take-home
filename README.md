@@ -5,6 +5,7 @@ Patients search nutritionists by name / service / location and request appointme
 ## Stack
 
 - **Backend**: Ruby on Rails 7.2 (API-only) + PostgreSQL
+- **Search**: Elasticsearch 8 via `searchkick` — typo-tolerant, accent-folding, relevance-ranked
 - **Frontend**: React 19 + TypeScript + Vite
 - **Tests**: RSpec (backend), Vitest + React Testing Library (frontend)
 - **Email**: ActionMailer (letter_opener in dev)
@@ -23,7 +24,7 @@ nutrium-take-home/
 docker compose up --build
 ```
 
-This boots Postgres + the Rails API (auto create/migrate/**seed**) + the Vite SPA. Then:
+This boots Postgres + **Elasticsearch** + the Rails API (auto create/migrate/**seed**, then builds the search index) + the Vite SPA. The API waits for Elasticsearch to report healthy before starting. Then:
 
 | What | URL |
 |------|-----|
@@ -44,6 +45,7 @@ docker compose down -v                          # stop + wipe the database
 - Ruby 3.3
 - Node 20+
 - PostgreSQL 14+ running locally
+- Elasticsearch 8 running locally (`http://localhost:9200`) — set `ELASTICSEARCH_URL` to override
 
 ## Setup
 
@@ -51,13 +53,19 @@ docker compose down -v                          # stop + wipe the database
 # Backend
 cd api
 bundle install
-bin/rails db:create db:migrate db:seed
+bin/rails db:create db:migrate db:seed   # db:seed builds the ES index (skipped if ES is down)
 bin/rails server          # http://localhost:3000
 
 # Frontend (new terminal)
 cd web
 npm install
 npm run dev               # http://localhost:5173
+```
+
+If Elasticsearch wasn't up when you seeded, build the index once it is:
+
+```bash
+cd api && bin/rails runner 'Nutritionist.reindex'
 ```
 
 ## Running tests
@@ -69,6 +77,11 @@ cd api && bundle exec rspec
 # Frontend
 cd web && npm test
 ```
+
+Search specs hit a real Elasticsearch and are tagged `:search`; they **skip
+automatically** when no cluster is reachable, so a bare `bundle exec rspec`
+stays green without ES. To run them, point `ELASTICSEARCH_URL` at a cluster
+(`docker compose up elasticsearch`). The rest of the suite never touches ES.
 
 ## API endpoints
 
@@ -82,6 +95,10 @@ curl 'http://localhost:3000/api/v1/nutritionists'
 
 # Filter by location + free-text query (name OR service name)
 curl 'http://localhost:3000/api/v1/nutritionists?location=Porto&q=sport'
+
+# Improved search (Elasticsearch): typo-tolerant + accent-folding + relevance-ranked
+curl 'http://localhost:3000/api/v1/nutritionists?q=nutricao'   # → matches "Nutrição"
+curl 'http://localhost:3000/api/v1/nutritionists?q=joao'       # → matches "João …"
 
 # Paginate (page 1-based; per_page default 10, capped at 50)
 curl 'http://localhost:3000/api/v1/nutritionists?location=Braga&page=2&per_page=5'
@@ -99,11 +116,19 @@ plus a `pagination` block:
 { "page": 1, "per_page": 10, "total_count": 6, "total_pages": 1 }
 ```
 
+**Improved search (Elasticsearch).** Free-text `q` runs through Elasticsearch
+(searchkick), so it tolerates typos (`nutricao` → `Nutrição`, `Mray` → `Mary`),
+folds accents, matches partials/prefixes, and ranks by relevance with name
+matches boosted over service-name matches — none of which the prior `LIKE`
+substring match could do. Location resolution, pagination, and the JSON shape
+are unchanged.
+
 **Distance sort ("near me").** When both `lat` and `lng` are valid, results are
-ordered nearest→farthest by Haversine distance from that point, the city filter
-and Braga default are bypassed (`location` comes back `null`), `sorted_by` is
-`"distance"`, and each card carries `distance_km`. Services without coordinates
-(online/remote) are excluded. Partial/invalid coords fall back to location mode.
+ordered nearest→farthest (Elasticsearch `_geo_distance` from that point), the
+city filter and Braga default are bypassed (`location` comes back `null`),
+`sorted_by` is `"distance"`, and each card carries `distance_km`. Services
+without coordinates (online/remote) are excluded. Partial/invalid coords fall
+back to location mode.
 
 ### Create an appointment request
 
@@ -179,6 +204,7 @@ curl 'http://localhost:3000/api/v1/nutritionists/1/appointment_requests?status=p
 ## Notes / Decisions
 
 - API-only Rails + standalone Vite SPA chosen over Rails monolith for cleaner separation and modern frontend DX.
+- Search is backed by Elasticsearch (searchkick) for the "Improved Search" extra-mile feature; no Postgres fallback is kept (ES is healthcheck-gated up before the API).
 - Search location falls back to `Braga` when invalid (zero-hit).
 - Guest identity is email-only.
 - Nutritionist views are unauthenticated.

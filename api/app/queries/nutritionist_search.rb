@@ -3,6 +3,7 @@ class NutritionistSearch
   DEFAULT_PER_PAGE = 10
   MAX_PER_PAGE = 50
   EARTH_RADIUS_KM = 6371.0
+  NAME_BOOST = 3
 
   attr_reader :q, :page, :per_page
 
@@ -44,118 +45,129 @@ class NutritionistSearch
   def compute
     return if @computed
 
-    if geo?
-      @location = nil
-      @total_count = geo_nutritionist_ids.count
-      page_records = geo_relation.limit(@per_page).offset(offset).to_a
-      @results = page_records.map { |n| serialize(n, geo_services_for(n), distance_km: n.distance_km) }
-    else
-      @location = @requested_location.nil? ? nil : resolve_location
-      relation = matching_nutritionists(@location)
-      @total_count = relation.count
-      page_records = relation.limit(@per_page).offset(offset).to_a
-      @results = serialize_page(page_records, @location)
-    end
-
+    data = geo? ? run_geo_search : run_location_search
+    @total_count = data[:total_count]
+    @results = serialize_records(data[:records])
     @computed = true
   end
 
-  def offset
-    (@page - 1) * @per_page
+  def run_location_search
+    if @requested_location.nil?
+      @location = nil
+      return fetch_page(location_filter: nil)
+    end
+
+    if @requested_location.casecmp(DEFAULT_LOCATION).zero?
+      @location = @requested_location
+      return fetch_page(location_filter: @requested_location)
+    end
+
+
+    data = fetch_page(location_filter: @requested_location)
+    if data[:total_count].zero?
+      @location = DEFAULT_LOCATION
+      fetch_page(location_filter: DEFAULT_LOCATION)
+    else
+      @location = @requested_location
+      data
+    end
   end
 
-  def resolve_location
-    return @requested_location if @requested_location.casecmp(DEFAULT_LOCATION).zero?
-    return @requested_location if matching_nutritionists(@requested_location).exists?
-
-    DEFAULT_LOCATION
-  end
-
-  def matching_nutritionists(location)
-    Nutritionist
-      .where(id: matching_services(location).select(:nutritionist_id))
-      .order(:name, :id)
-  end
-
-  def matching_services(location)
-    scope = location ? Service.where("LOWER(location) = LOWER(?)", location) : Service.all
-    apply_query(scope)
-  end
-
-  def serialize_page(nutritionists, location)
-    return [] if nutritionists.empty?
-
-    services_by_nutri = matching_services(location)
-      .where(nutritionist_id: nutritionists.map(&:id))
-      .to_a
-      .group_by(&:nutritionist_id)
-
-    nutritionists.map { |n| serialize(n, services_by_nutri[n.id]) }
-  end
-
-  def geo_services
-    apply_query(Service.where.not(latitude: nil, longitude: nil))
-  end
-
-  def geo_nutritionist_ids
-    Nutritionist.where(id: geo_services.select(:nutritionist_id))
-  end
-
-  def geo_relation
-    Nutritionist
-      .joins(:services)
-      .merge(geo_services)
-      .select("nutritionists.*, MIN(#{distance_sql}) AS distance_km")
-      .group("nutritionists.id")
-      .order(Arel.sql("MIN(#{distance_sql}) ASC"), :name, :id)
-  end
-
-  def geo_services_for(nutritionist)
-    geo_services.where(nutritionist_id: nutritionist.id).to_a
-  end
-
-  def distance_sql
-    @distance_sql ||= ActiveRecord::Base.sanitize_sql_array([
-      "#{EARTH_RADIUS_KM} * acos(LEAST(1.0, " \
-      "cos(radians(?)) * cos(radians(services.latitude)) * " \
-      "cos(radians(services.longitude) - radians(?)) + " \
-      "sin(radians(?)) * sin(radians(services.latitude))))",
-      @lat, @lng, @lat
-    ])
-  end
-
-  def apply_query(scope)
-    return scope if q.blank?
-
-    pattern = "%#{ActiveRecord::Base.sanitize_sql_like(q.downcase)}%"
-    nutri_ids_by_name = Nutritionist.where("LOWER(name) LIKE ?", pattern).pluck(:id)
-
-    scope.where(
-      "LOWER(services.name) LIKE :pattern OR services.nutritionist_id IN (:ids)",
-      pattern: pattern,
-      ids: nutri_ids_by_name
+  def fetch_page(location_filter:)
+    result = run_search(
+      where: location_where(location_filter),
+      order: text_order
     )
+    { records: result.to_a, total_count: result.total_count }
   end
 
-  def normalize_page(value)
-    n = value.to_i
-    n < 1 ? 1 : n
+  def location_where(location_filter)
+    location_filter ? { locations: location_filter.downcase } : {}
   end
 
-  def normalize_per_page(value)
-    n = value.to_i
-    return DEFAULT_PER_PAGE if n < 1
-
-    [ n, MAX_PER_PAGE ].min
+  def text_order
+    @q ? { _score: :desc, name_sort: :asc } : { name_sort: :asc }
   end
 
-  def parse_coordinate(value, limit)
-    return nil if value.nil? || value.to_s.strip.empty?
+  def run_geo_search
+    @location = nil
+    result = run_search(
+      where: { has_coordinates: true },
+      order: geo_order
+    )
+    { records: result.to_a, total_count: result.total_count }
+  end
 
-    f = Float(value, exception: false)
-    return nil if f.nil? || f < -limit || f > limit
+  def geo_order
+    {
+      _geo_distance: {
+        coordinates: { lat: @lat, lon: @lng },
+        order: "asc",
+        unit: "km"
+      }
+    }
+  end
 
-    f
+  def run_search(where:, order:)
+    options = {
+      where: where,
+      order: order,
+      page: @page,
+      per_page: @per_page,
+      includes: [ :services ],
+      load: true
+    }
+
+    if @q
+      Nutritionist.search(
+        @q,
+        fields: [ "name^#{NAME_BOOST}", "service_names" ],
+        match: :word_middle,
+        misspellings: { edit_distance: 1 },
+        **options
+      )
+    else
+      Nutritionist.search("*", **options)
+    end
+  end
+
+  def serialize_records(records)
+    records.map do |nutritionist|
+      if geo?
+        serialize(nutritionist, coord_services(nutritionist), distance_km: distance_km_for(nutritionist))
+      else
+        serialize(nutritionist, location_services(nutritionist))
+      end
+    end
+  end
+
+  def coord_services(nutritionist)
+    nutritionist.services.select { |s| s.latitude && s.longitude }
+  end
+
+  def location_services(nutritionist)
+    return nutritionist.services.to_a if @location.nil?
+
+    nutritionist.services.select { |s| s.location.to_s.casecmp(@location).zero? }
+  end
+
+  def distance_km_for(nutritionist)
+    coord_services(nutritionist)
+      .map { |s| haversine_km(@lat, @lng, s.latitude.to_f, s.longitude.to_f) }
+      .min
+  end
+
+  def haversine_km(lat1, lng1, lat2, lng2)
+    rlat1 = to_rad(lat1)
+    rlat2 = to_rad(lat2)
+    dlat = to_rad(lat2 - lat1)
+    dlng = to_rad(lng2 - lng1)
+    a = Math.sin(dlat / 2)**2 + Math.cos(rlat1) * Math.cos(rlat2) * Math.sin(dlng / 2)**2
+    EARTH_RADIUS_KM * 2 * Math.asin([ 1.0, Math.sqrt(a) ].min)
+  end
+
+  def to_rad(degrees)
+    degrees * Math::PI / 180.0
   end
 
   def serialize(nutri, services, distance_km: nil)
@@ -177,5 +189,26 @@ class NutritionistSearch
     }
     card[:distance_km] = distance_km.to_f.round(1) unless distance_km.nil?
     card
+  end
+
+  def normalize_page(value)
+    n = value.to_i
+    n < 1 ? 1 : n
+  end
+
+  def normalize_per_page(value)
+    n = value.to_i
+    return DEFAULT_PER_PAGE if n < 1
+
+    [ n, MAX_PER_PAGE ].min
+  end
+
+  def parse_coordinate(value, limit)
+    return nil if value.nil? || value.to_s.strip.empty?
+
+    f = Float(value, exception: false)
+    return nil if f.nil? || f < -limit || f > limit
+
+    f
   end
 end

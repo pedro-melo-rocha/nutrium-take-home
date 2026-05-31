@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe NutritionistSearch do
+RSpec.describe NutritionistSearch, :search do
   let!(:ana)       { create(:nutritionist, name: "Ana Silva") }
   let!(:bruno)     { create(:nutritionist, name: "Bruno Costa") }
   let!(:catarina)  { create(:nutritionist, name: "Catarina Lopes") }
@@ -12,35 +12,43 @@ RSpec.describe NutritionistSearch do
   let!(:cat_braga)    { create(:service, nutritionist: catarina, name: "Weight Management", location: "Braga") }
   let!(:diogo_lisboa) { create(:service, nutritionist: diogo, name: "Diabetes Counseling", location: "Lisboa") }
 
+  def build_search(**opts)
+    unless @reindexed
+      reindex_search!
+      @reindexed = true
+    end
+    described_class.new(**opts)
+  end
+
   describe "location resolution" do
     it "reports nil location (all cities) when location is blank" do
-      expect(described_class.new(location: nil).location).to be_nil
-      expect(described_class.new(location: "").location).to be_nil
-      expect(described_class.new(location: "   ").location).to be_nil
+      expect(build_search(location: nil).location).to be_nil
+      expect(build_search(location: "").location).to be_nil
+      expect(build_search(location: "   ").location).to be_nil
     end
 
     it "falls back to Braga when the location is invalid (yields zero results)" do
-      expect(described_class.new(location: "Atlantis").location).to eq("Braga")
+      expect(build_search(location: "Atlantis").location).to eq("Braga")
     end
 
     it "preserves casing on a location that has hits" do
-      expect(described_class.new(location: "porto").location).to eq("porto")
+      expect(build_search(location: "porto").location).to eq("porto")
     end
 
     it "keeps a valid non-default location" do
-      expect(described_class.new(location: "Porto").location).to eq("Porto")
+      expect(build_search(location: "Porto").location).to eq("Porto")
     end
   end
 
   describe "#results" do
     it "returns nutritionists whose services match the resolved location" do
-      results = described_class.new(location: "Braga").results
+      results = build_search(location: "Braga").results
 
       expect(results.map { |r| r[:name] }).to contain_exactly("Ana Silva", "Catarina Lopes")
     end
 
     it "filters embedded services to the chosen location only" do
-      results = described_class.new(location: "Braga").results
+      results = build_search(location: "Braga").results
       ana_result = results.find { |r| r[:name] == "Ana Silva" }
 
       service_names = ana_result[:services].map { |s| s[:name] }
@@ -48,7 +56,7 @@ RSpec.describe NutritionistSearch do
     end
 
     it "lists nutritionists from every city when location is blank" do
-      results = described_class.new(location: nil).results
+      results = build_search(location: nil).results
 
       expect(results.map { |r| r[:name] }).to contain_exactly(
         "Ana Silva", "Bruno Costa", "Catarina Lopes", "Diogo Rocha"
@@ -56,7 +64,7 @@ RSpec.describe NutritionistSearch do
     end
 
     it "shows all of a nutritionist's services in all-cities mode" do
-      results = described_class.new(location: nil).results
+      results = build_search(location: nil).results
       ana_result = results.find { |r| r[:name] == "Ana Silva" }
 
       expect(ana_result[:services].map { |s| s[:name] }).to contain_exactly(
@@ -66,41 +74,39 @@ RSpec.describe NutritionistSearch do
 
     it "matches by nutritionist name (q) within the chosen location" do
       # Use "silva" — won't collide with any service name in the fixture set.
-      results = described_class.new(q: "silva", location: "Braga").results
+      results = build_search(q: "silva", location: "Braga").results
 
       expect(results.map { |r| r[:name] }).to contain_exactly("Ana Silva")
     end
 
     it "matches by service name (q) within the chosen location" do
-      results = described_class.new(q: "weight", location: "Braga").results
+      results = build_search(q: "weight", location: "Braga").results
 
       expect(results.map { |r| r[:name] }).to contain_exactly("Catarina Lopes")
     end
 
     it "is case-insensitive on q" do
-      results = described_class.new(q: "WEIGHT", location: "Braga").results
+      results = build_search(q: "WEIGHT", location: "Braga").results
       expect(results.map { |r| r[:name] }).to contain_exactly("Catarina Lopes")
     end
 
     it "returns empty when no nutritionist at the (default) location matches q" do
-      results = described_class.new(q: "kettlebell", location: "Braga").results
+      results = build_search(q: "kettlebell", location: "Braga").results
       expect(results).to be_empty
     end
 
     it "does NOT cross-leak nutritionists from other locations" do
-      # Bruno's name matches "bruno" but he's only in Porto. Searching Braga
-      # for "bruno" must return nothing — name-match alone is not enough.
-      results = described_class.new(q: "bruno", location: "Braga").results
+      results = build_search(q: "bruno", location: "Braga").results
       expect(results).to be_empty
     end
 
     it "returns ordered by nutritionist name" do
-      results = described_class.new(location: "Braga").results
+      results = build_search(location: "Braga").results
       expect(results.map { |r| r[:name] }).to eq([ "Ana Silva", "Catarina Lopes" ])
     end
 
     it "reports nil location and the query when searching by name with no location" do
-      search = described_class.new(q: "silva", location: nil)
+      search = build_search(q: "silva", location: nil)
       expect(search.location).to be_nil
       expect(search.q).to eq("silva")
       expect(search.results.map { |r| r[:name] }).to contain_exactly("Ana Silva")
@@ -109,29 +115,28 @@ RSpec.describe NutritionistSearch do
 
   describe "invalid-location fallback to Braga" do
     it "returns Braga results when the typed location has no services" do
-      search = described_class.new(location: "Atlantis")
+      search = build_search(location: "Atlantis")
 
       expect(search.location).to eq("Braga")
       expect(search.results.map { |r| r[:name] }).to contain_exactly("Ana Silva", "Catarina Lopes")
     end
 
     it "applies q against Braga when falling back" do
-      # "weight" matches only Catarina, who is in Braga.
-      search = described_class.new(q: "weight", location: "Atlantis")
+      search = build_search(q: "weight", location: "Atlantis")
 
       expect(search.location).to eq("Braga")
       expect(search.results.map { |r| r[:name] }).to contain_exactly("Catarina Lopes")
     end
 
     it "returns empty (still resolved to Braga) when Braga also has no match for q" do
-      search = described_class.new(q: "kettlebell", location: "Atlantis")
+      search = build_search(q: "kettlebell", location: "Atlantis")
 
       expect(search.location).to eq("Braga")
       expect(search.results).to be_empty
     end
 
     it "does not fall back when the requested location has hits" do
-      search = described_class.new(location: "Porto")
+      search = build_search(location: "Porto")
 
       expect(search.location).to eq("Porto")
       expect(search.results.map { |r| r[:name] }).to contain_exactly("Bruno Costa")
@@ -164,12 +169,12 @@ RSpec.describe NutritionistSearch do
     end
 
     def geo_search(**opts)
-      described_class.new(lat: porto_lat, lng: porto_lng, **opts)
+      build_search(lat: porto_lat, lng: porto_lng, **opts)
     end
 
     it "activates geo mode only when both lat and lng are valid" do
       expect(described_class.new(lat: "41.1", lng: "-8.6").geo?).to be(true)
-      expect(described_class.new(lat: "41.1").geo?).to be(false)          
+      expect(described_class.new(lat: "41.1").geo?).to be(false)
       expect(described_class.new(lat: "abc", lng: "-8.6").geo?).to be(false)
       expect(described_class.new(lat: "999", lng: "-8.6").geo?).to be(false)
       expect(described_class.new(location: "Braga").geo?).to be(false)
@@ -218,7 +223,7 @@ RSpec.describe NutritionistSearch do
     it "falls back to location mode when coordinates are partial/invalid" do
       search = described_class.new(location: "Braga", lat: "41.1") # no lng
       expect(search.geo?).to be(false)
-      expect(search.location).to eq("Braga")
+      expect(build_search(location: "Braga", lat: "41.1").location).to eq("Braga")
     end
   end
 
@@ -232,7 +237,7 @@ RSpec.describe NutritionistSearch do
     end
 
     it "defaults to page 1 / per_page 10" do
-      search = described_class.new(location: "Braga")
+      search = build_search(location: "Braga")
 
       expect(search.page).to eq(1)
       expect(search.per_page).to eq(10)
@@ -241,15 +246,15 @@ RSpec.describe NutritionistSearch do
     end
 
     it "slices results to per_page and reports total meta" do
-      search = described_class.new(location: "Braga", per_page: 2, page: 1)
+      search = build_search(location: "Braga", per_page: 2, page: 1)
 
       expect(search.results.size).to eq(2)
       expect(search.pagination).to eq(page: 1, per_page: 2, total_count: 7, total_pages: 4)
     end
 
     it "returns the next slice on page 2, ordered by name across pages" do
-      page1 = described_class.new(location: "Braga", per_page: 2, page: 1).results.map { |r| r[:name] }
-      page2 = described_class.new(location: "Braga", per_page: 2, page: 2).results.map { |r| r[:name] }
+      page1 = build_search(location: "Braga", per_page: 2, page: 1).results.map { |r| r[:name] }
+      page2 = build_search(location: "Braga", per_page: 2, page: 2).results.map { |r| r[:name] }
 
       all_names = %w[Ana\ Silva Catarina\ Lopes Paged\ P1 Paged\ P2 Paged\ P3 Paged\ P4 Paged\ P5]
       expect(page1).to eq(all_names[0, 2])
@@ -273,7 +278,7 @@ RSpec.describe NutritionistSearch do
     it "exposes profile fields (title, license_number, photo_url) per nutritionist" do
       ana.update!(title: "Clinical Nutritionist", license_number: "PT-0042", photo_url: "https://cdn.example/ana.png")
 
-      results = described_class.new(location: "Braga").results
+      results = build_search(location: "Braga").results
       ana_result = results.find { |r| r[:name] == "Ana Silva" }
 
       expect(ana_result).to include(:id, :name, :title, :license_number, :photo_url, :services)
@@ -283,7 +288,7 @@ RSpec.describe NutritionistSearch do
     end
 
     it "exposes id, name, price_cents, location, duration_minutes per service" do
-      results = described_class.new(location: "Braga").results
+      results = build_search(location: "Braga").results
       ana_result = results.find { |r| r[:name] == "Ana Silva" }
 
       service = ana_result[:services].first

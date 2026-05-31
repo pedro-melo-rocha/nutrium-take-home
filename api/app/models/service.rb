@@ -10,4 +10,15 @@ class Service < ApplicationRecord
   validates :duration_minutes,
     presence: true,
     numericality: { only_integer: true, greater_than: 0 }
+
+  after_commit :reindex_nutritionist
+
+  private
+
+  def reindex_nutritionist
+    return unless Searchkick.callbacks?
+    return if nutritionist.nil? || nutritionist.destroyed?
+
+    nutritionist.reindex
+  end
 end
