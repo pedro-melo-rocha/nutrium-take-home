@@ -50,7 +50,7 @@ class NutritionistSearch
       page_records = geo_relation.limit(@per_page).offset(offset).to_a
       @results = page_records.map { |n| serialize(n, geo_services_for(n), distance_km: n.distance_km) }
     else
-      @location = resolve_location
+      @location = @requested_location.nil? ? nil : resolve_location
       relation = matching_nutritionists(@location)
       @total_count = relation.count
       page_records = relation.limit(@per_page).offset(offset).to_a
@@ -65,9 +65,8 @@ class NutritionistSearch
   end
 
   def resolve_location
-    requested = @requested_location || DEFAULT_LOCATION
-    return requested if requested.casecmp(DEFAULT_LOCATION).zero?
-    return requested if matching_nutritionists(requested).exists?
+    return @requested_location if @requested_location.casecmp(DEFAULT_LOCATION).zero?
+    return @requested_location if matching_nutritionists(@requested_location).exists?
 
     DEFAULT_LOCATION
   end
@@ -79,7 +78,8 @@ class NutritionistSearch
   end
 
   def matching_services(location)
-    apply_query(Service.where("LOWER(location) = LOWER(?)", location))
+    scope = location ? Service.where("LOWER(location) = LOWER(?)", location) : Service.all
+    apply_query(scope)
   end
 
   def serialize_page(nutritionists, location)

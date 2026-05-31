@@ -13,12 +13,12 @@ RSpec.describe "GET /api/v1/nutritionists", type: :request do
     expect(response.content_type).to start_with("application/json")
   end
 
-  it "defaults to Braga when no location given" do
+  it "lists nutritionists from every city when no location given" do
     get "/api/v1/nutritionists"
 
     json = response.parsed_body
-    expect(json["location"]).to eq("Braga")
-    expect(json["results"].map { |r| r["name"] }).to contain_exactly("Ana Silva")
+    expect(json["location"]).to be_nil
+    expect(json["results"].map { |r| r["name"] }).to contain_exactly("Ana Silva", "Bruno Costa")
   end
 
   it "filters by location" do

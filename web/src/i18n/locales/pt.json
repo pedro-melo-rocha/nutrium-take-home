@@ -109,8 +109,8 @@
     "loadError": "Não foi possível carregar os nutricionistas. A API está a correr?",
     "choosePlaceholder": "Escolha um perfil…",
     "viewRequests": "Ver pedidos",
-    "bragaNotePrefix": "A mostrar profissionais de Braga. Para aceder à fila de outra cidade, abra",
-    "bragaNoteSuffix": "diretamente."
+    "directLinkPrefix": "Dica: também pode abrir",
+    "directLinkSuffix": "diretamente."
   },
   "language": {
     "label": "Idioma",

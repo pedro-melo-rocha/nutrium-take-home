@@ -109,8 +109,8 @@
     "loadError": "Couldn't load nutritionists. Is the API running?",
     "choosePlaceholder": "Choose a profile…",
     "viewRequests": "View requests",
-    "bragaNotePrefix": "Showing Braga professionals. To reach another city's queue, open",
-    "bragaNoteSuffix": "directly."
+    "directLinkPrefix": "Tip: you can also open",
+    "directLinkSuffix": "directly."
   },
   "language": {
     "label": "Language",

@@ -11,7 +11,6 @@ export default function ProfessionalPickerPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { data, isLoading, isError } = useNutritionistSearch({
-    location: 'Braga',
     per_page: 50,
   })
   const [selectedId, setSelectedId] = useState('')
@@ -93,11 +92,11 @@ export default function ProfessionalPickerPage() {
           </div>
 
           <p className="mt-6 border-t border-slate-100 pt-4 text-xs text-slate-400">
-            {t('picker.bragaNotePrefix')}{' '}
+            {t('picker.directLinkPrefix')}{' '}
             <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-500">
               /nutritionists/&lt;id&gt;/requests
             </code>{' '}
-            {t('picker.bragaNoteSuffix')}
+            {t('picker.directLinkSuffix')}
           </p>
         </div>
       </main>

@@ -55,7 +55,7 @@ All endpoints under `/api/v1/`. JSON in, JSON out. No auth.
 ### Search nutritionists
 
 ```bash
-# Default location (blank → "Braga")
+# No location → lists nutritionists from every city
 curl 'http://localhost:3000/api/v1/nutritionists'
 
 # Filter by location + free-text query (name OR service name)
@@ -68,9 +68,10 @@ curl 'http://localhost:3000/api/v1/nutritionists?location=Braga&page=2&per_page=
 curl 'http://localhost:3000/api/v1/nutritionists?lat=41.1579&lng=-8.6291'
 ```
 
-A blank or invalid location falls back to `Braga` ("invalid" = yields zero
-results). The response reports the resolved `location`, so the frontend can
-label results ("Showing results for Braga"), plus a `pagination` block:
+A blank location lists every city (`location` comes back `null`); a typed but
+invalid location ("invalid" = yields zero results) falls back to `Braga`. The
+response reports the resolved `location`, so the frontend can label results,
+plus a `pagination` block:
 
 ```json
 { "page": 1, "per_page": 10, "total_count": 6, "total_pages": 1 }

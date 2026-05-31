@@ -13,10 +13,10 @@ RSpec.describe NutritionistSearch do
   let!(:diogo_lisboa) { create(:service, nutritionist: diogo, name: "Diabetes Counseling", location: "Lisboa") }
 
   describe "location resolution" do
-    it "defaults to Braga when location is blank" do
-      expect(described_class.new(location: nil).location).to eq("Braga")
-      expect(described_class.new(location: "").location).to eq("Braga")
-      expect(described_class.new(location: "   ").location).to eq("Braga")
+    it "reports nil location (all cities) when location is blank" do
+      expect(described_class.new(location: nil).location).to be_nil
+      expect(described_class.new(location: "").location).to be_nil
+      expect(described_class.new(location: "   ").location).to be_nil
     end
 
     it "falls back to Braga when the location is invalid (yields zero results)" do
@@ -47,10 +47,21 @@ RSpec.describe NutritionistSearch do
       expect(service_names).to eq([ "Initial Consultation" ])
     end
 
-    it "applies the Braga default when location is blank" do
+    it "lists nutritionists from every city when location is blank" do
       results = described_class.new(location: nil).results
 
-      expect(results.map { |r| r[:name] }).to contain_exactly("Ana Silva", "Catarina Lopes")
+      expect(results.map { |r| r[:name] }).to contain_exactly(
+        "Ana Silva", "Bruno Costa", "Catarina Lopes", "Diogo Rocha"
+      )
+    end
+
+    it "shows all of a nutritionist's services in all-cities mode" do
+      results = described_class.new(location: nil).results
+      ana_result = results.find { |r| r[:name] == "Ana Silva" }
+
+      expect(ana_result[:services].map { |s| s[:name] }).to contain_exactly(
+        "Initial Consultation", "Online Follow-up"
+      )
     end
 
     it "matches by nutritionist name (q) within the chosen location" do
@@ -88,10 +99,11 @@ RSpec.describe NutritionistSearch do
       expect(results.map { |r| r[:name] }).to eq([ "Ana Silva", "Catarina Lopes" ])
     end
 
-    it "returns the resolved location and query in the search object" do
+    it "reports nil location and the query when searching by name with no location" do
       search = described_class.new(q: "silva", location: nil)
-      expect(search.location).to eq("Braga")
+      expect(search.location).to be_nil
       expect(search.q).to eq("silva")
+      expect(search.results.map { |r| r[:name] }).to contain_exactly("Ana Silva")
     end
   end
 
